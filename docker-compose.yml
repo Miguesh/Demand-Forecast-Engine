@@ -1,0 +1,100 @@
+name: demand-forecast-engine
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUILD_VERSION: ${BUILD_VERSION:-0.1.0}
+        VCS_REF: ${VCS_REF:-local}
+        BUILD_DATE: ${BUILD_DATE:-local}
+    image: demand-forecast-engine:${IMAGE_TAG:-local}
+    environment:
+      DFE_ENVIRONMENT: ${DFE_ENVIRONMENT:-development}
+      DFE_LOG_LEVEL: ${DFE_LOG_LEVEL:-INFO}
+      DFE_LOG_JSON: ${DFE_LOG_JSON:-true}
+      DFE_ARTIFACT_DIR: /app/artifacts
+      DFE_MLFLOW_ENABLED: ${DFE_MLFLOW_ENABLED:-false}
+      DFE_MLFLOW_TRACKING_URI: ${DFE_MLFLOW_TRACKING_URI:-file:/app/mlruns}
+      DFE_MLFLOW_EXPERIMENT: ${DFE_MLFLOW_EXPERIMENT:-demand-forecast-engine}
+      DFE_DEFAULT_INTERVAL_COVERAGE: ${DFE_DEFAULT_INTERVAL_COVERAGE:-0.90}
+      DFE_MAX_FORECAST_HORIZON_DAYS: ${DFE_MAX_FORECAST_HORIZON_DAYS:-365}
+      DFE_CORS_ORIGINS: ${DFE_CORS_ORIGINS:-[]}
+      DFE_API_KEY: ${DFE_API_KEY:-}
+    ports:
+      - "127.0.0.1:${DFE_PORT:-8000}:8000"
+    volumes:
+      - forecast-artifacts:/app/artifacts
+      - local-mlruns:/app/mlruns
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    pids_limit: 256
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  mlflow:
+    profiles:
+      - tracking
+    image: ghcr.io/mlflow/mlflow:v3.14.0
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - sqlite:////mlflow/db/mlflow.db
+      - --artifacts-destination
+      - /mlflow/artifacts
+      - --serve-artifacts
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - mlflow-database:/mlflow/db
+      - mlflow-artifacts:/mlflow/artifacts
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    pids_limit: 256
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=2).close()
+      interval: 15s
+      timeout: 3s
+      start_period: 20s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  forecast-artifacts:
+  local-mlruns:
+  mlflow-database:
+  mlflow-artifacts:

@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.pytest-tmp/
+.pytest-tmp*/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Environments and local configuration
+.venv/
+venv/
+.env
+.python-version
+
+# Runtime data and model artifacts
+artifacts/
+data/raw/
+data/processed/
+mlruns/
+*.db
+*.sqlite
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

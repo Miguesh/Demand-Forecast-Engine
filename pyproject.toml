@@ -1,0 +1,96 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "demand-forecast-engine"
+version = "0.1.0"
+description = "Production-grade rental-property occupancy, demand, and revenue forecasting platform"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+authors = [
+  { name = "Miguel Angel Sierra Hayer", email = "91997685+Miguesh@users.noreply.github.com" },
+]
+dependencies = [
+  "fastapi>=0.116,<1",
+  "holidays>=0.76,<1",
+  "joblib>=1.5,<2",
+  "mlflow-skinny>=3.3,<4",
+  "numpy>=2.2,<3",
+  "pandas>=2.3,<4",
+  "prometheus-client>=0.22,<1",
+  "prophet>=1.2,<2",
+  "pyarrow>=20,<24",
+  "pydantic>=2.11,<3",
+  "pydantic-settings>=2.10,<3",
+  "scikit-learn>=1.7,<2",
+  "structlog>=25.4,<26",
+  "uvicorn[standard]>=0.35,<1",
+  "xgboost>=3.0,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx>=0.28,<1",
+  "mypy>=1.17,<2",
+  "pandas-stubs>=2.3,<3",
+  "pre-commit>=4.2,<5",
+  "pytest>=8.4,<9",
+  "pytest-cov>=6.2,<8",
+  "pytest-mock>=3.14,<4",
+  "ruff>=0.12,<1",
+  "types-python-dateutil>=2.9,<3",
+]
+
+[project.scripts]
+demand-forecast = "demand_forecast.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/demand_forecast"]
+
+[tool.pytest.ini_options]
+addopts = "--strict-config --strict-markers --basetemp=.pytest-tmp --cov=demand_forecast --cov-report=term-missing:skip-covered --cov-fail-under=80"
+testpaths = ["tests"]
+markers = [
+  "slow: tests that train optional production models",
+  "integration: tests that cross architectural boundaries",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["demand_forecast"]
+
+[tool.coverage.report]
+exclude_also = [
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+  "@overload",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "C4", "PIE"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = [
+  "prophet.*",
+  "xgboost.*",
+  "mlflow.*",
+  "holidays.*",
+  "joblib.*",
+  "sklearn.*",
+]
+ignore_missing_imports = true
