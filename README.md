@@ -1,5 +1,8 @@
 # Demand Forecast Engine
 
+[![CI](https://github.com/Miguesh/Demand-Forecast-Engine/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Miguesh/Demand-Forecast-Engine/actions/workflows/ci.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 A production-oriented forecasting platform for rental properties. It ingests reservation and contextual data, creates point-in-time-safe features, compares seasonal-naive, Prophet, and XGBoost models with rolling-origin backtests, registers a champion artifact, and serves bounded occupancy, demand, and revenue forecasts through FastAPI.
 
 ## What it produces
@@ -155,3 +158,10 @@ No external API keys are needed for the test suite or local sample workflow. A r
 - Alerting/export destinations for metrics, logs, drift, and forecast-versus-actual results
 
 All such systems sit behind application ports so credentials and providers can be changed without altering the forecasting domain.
+
+## License and example data
+
+The original code, documentation, and synthetic example generator are available under the
+[MIT License](LICENSE). Dependencies retain their own licenses. The quick start generates its
+own example data locally. Reservation records and data from external providers are governed by
+the terms of their respective sources.
