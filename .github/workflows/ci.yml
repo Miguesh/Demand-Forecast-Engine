@@ -16,17 +16,21 @@ concurrency:
 
 jobs:
   quality-and-tests:
-    name: Quality and tests
+    name: Quality / Python ${{ matrix.python-version }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
     steps:
       - name: Check out repository
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Set up Python 3.12
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: pyproject.toml
 
@@ -54,7 +58,7 @@ jobs:
         run: python -m build
 
   container:
-    name: Container build and smoke test
+    name: Container smoke test and dependency audit
     needs: quality-and-tests
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -106,3 +110,16 @@ jobs:
 
           echo "Container did not become healthy within 60 seconds" >&2
           exit 1
+
+      - name: Set up the Python dependency auditor
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Audit Python dependencies installed in the runtime image
+        run: |
+          docker run --rm --entrypoint python demand-forecast-engine:ci \
+            -m pip freeze --exclude demand-forecast-engine > "$RUNNER_TEMP/runtime-requirements.txt"
+          test -s "$RUNNER_TEMP/runtime-requirements.txt"
+          python -m pip install pip-audit==2.10.0
+          python -m pip_audit --disable-pip --no-deps -r "$RUNNER_TEMP/runtime-requirements.txt"
